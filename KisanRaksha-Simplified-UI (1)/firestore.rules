@@ -1,0 +1,313 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'kushalbasak57@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidCropsList(crops) {
+      return crops is list
+        && crops.size() >= 1
+        && crops.size() <= 10
+        && crops[0] is string
+        && crops[0].size() >= 2
+        && crops[0].size() <= 60;
+    }
+
+    // Validation Blueprint: FarmerProfile
+    function isValidFarmer(data, farmerId) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'phone', 'email', 'village', 'district', 'state',
+          'farmAreaAcres', 'primaryCrops', 'preferredLanguage', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'phone', 'email', 'village', 'district', 'state',
+          'farmAreaAcres', 'primaryCrops', 'preferredLanguage', 'kisanCardId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == farmerId
+        && isValidString(data.fullName, 2, 80)
+        && isValidString(data.phone, 7, 20)
+        && data.phone.matches('^[0-9+\\-\\s]{7,20}$')
+        && isValidString(data.email, 0, 120)
+        && isValidString(data.village, 2, 80)
+        && isValidString(data.district, 2, 80)
+        && isValidString(data.state, 2, 60)
+        && (data.farmAreaAcres is int || data.farmAreaAcres is float)
+        && data.farmAreaAcres >= 0.1
+        && data.farmAreaAcres <= 10000
+        && isValidCropsList(data.primaryCrops)
+        && data.preferredLanguage in ['en', 'hi', 'mr', 'pa']
+        && (!('kisanCardId' in data) || isValidString(data.kisanCardId, 0, 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CropAssessment
+    function isValidAssessment(data, assessmentId) {
+      return data.keys().hasAll([
+          'id', 'farmerId', 'farmerName', 'cropName', 'location', 'state',
+          'farmAreaAcres', 'damageType', 'damageDate', 'notes', 'imageName',
+          'imagePreviewDataUrl', 'demoDamagePercent', 'demoSeverity',
+          'demoEstimatedLossInr', 'demoAffectedAcres', 'isDemoEstimate',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'farmerId', 'farmerName', 'cropName', 'location', 'state',
+          'farmAreaAcres', 'totalFarmAreaAcres', 'damageType', 'sowingDate', 'damageDate', 'notes', 'imageName',
+          'imagePreviewDataUrl', 'demoDamagePercent', 'demoSeverity',
+          'demoEstimatedLossInr', 'demoAffectedAcres', 'isDemoEstimate',
+          'status', 'demoReviewStatus', 'demoReviewNote', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == assessmentId
+        && isValidId(data.farmerId)
+        && isValidString(data.farmerName, 2, 80)
+        && isValidString(data.cropName, 2, 60)
+        && isValidString(data.location, 2, 140)
+        && isValidString(data.state, 2, 60)
+        && (data.farmAreaAcres is int || data.farmAreaAcres is float)
+        && data.farmAreaAcres >= 0.1
+        && data.farmAreaAcres <= 10000
+        && (!('totalFarmAreaAcres' in data) || (
+          (data.totalFarmAreaAcres is int || data.totalFarmAreaAcres is float)
+          && data.totalFarmAreaAcres >= data.farmAreaAcres
+          && data.totalFarmAreaAcres <= 10000
+        ))
+        && data.damageType in ['flood', 'drought', 'hailstorm', 'pest', 'disease', 'unseasonal_rain', 'windstorm']
+        && (!('sowingDate' in data) || (
+          isValidString(data.sowingDate, 10, 20)
+          && data.sowingDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        ))
+        && isValidString(data.damageDate, 10, 20)
+        && data.damageDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidString(data.notes, 0, 500)
+        && isValidString(data.imageName, 0, 160)
+        && isValidString(data.imagePreviewDataUrl, 0, 200000)
+        && (data.demoDamagePercent is int || data.demoDamagePercent is float)
+        && data.demoDamagePercent >= 0
+        && data.demoDamagePercent <= 100
+        && data.demoSeverity in ['Low', 'Moderate', 'High', 'Severe']
+        && (data.demoEstimatedLossInr is int || data.demoEstimatedLossInr is float)
+        && data.demoEstimatedLossInr >= 0
+        && data.demoEstimatedLossInr <= 1000000000
+        && (data.demoAffectedAcres is int || data.demoAffectedAcres is float)
+        && data.demoAffectedAcres >= 0
+        && data.demoAffectedAcres <= data.farmAreaAcres
+        && data.isDemoEstimate == true
+        && data.status in ['draft', 'submitted', 'archived']
+        && (!('demoReviewStatus' in data) || data.demoReviewStatus in ['Pending', 'Under Review', 'Verified', 'Rejected'])
+        && (!('demoReviewNote' in data) || isValidString(data.demoReviewNote, 0, 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: BuyerInquiry
+    function isValidBuyerInquiry(data, inquiryId) {
+      return data.keys().hasAll([
+          'id', 'farmerId', 'buyerId', 'buyerName', 'cropName',
+          'offeredQuantityQuintals', 'expectedPricePerQuintal',
+          'farmerPhone', 'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'farmerId', 'buyerId', 'buyerName', 'cropName',
+          'offeredQuantityQuintals', 'expectedPricePerQuintal',
+          'farmerPhone', 'message', 'status', 'buyerResponseStatus', 'buyerResponseNote',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == inquiryId
+        && isValidId(data.farmerId)
+        && data.farmerId == request.auth.uid
+        && isValidId(data.buyerId)
+        && data.buyerId.size() <= 64
+        && isValidString(data.buyerName, 2, 100)
+        && isValidString(data.cropName, 2, 60)
+        && (data.offeredQuantityQuintals is int || data.offeredQuantityQuintals is float)
+        && data.offeredQuantityQuintals > 0
+        && data.offeredQuantityQuintals <= 50000
+        && (data.expectedPricePerQuintal is int || data.expectedPricePerQuintal is float)
+        && data.expectedPricePerQuintal > 0
+        && data.expectedPricePerQuintal <= 500000
+        && isValidString(data.farmerPhone, 7, 20)
+        && data.farmerPhone.matches('^[0-9+\\-\\s]{7,20}$')
+        && isValidString(data.message, 0, 400)
+        && data.status in ['sent', 'withdrawn']
+        && (!('buyerResponseStatus' in data) || data.buyerResponseStatus in ['Pending', 'Under Review', 'Accepted', 'Rejected'])
+        && (!('buyerResponseNote' in data) || isValidString(data.buyerResponseNote, 0, 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection 1: Farmer Profiles (Strict PII Isolation — Owner Only, No List)
+    match /farmers/{farmerId} {
+      allow get: if isSignedIn() && isValidId(farmerId) && (isOwner(farmerId) || isAdmin());
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(farmerId)
+        && isOwner(farmerId)
+        && isValidFarmer(incoming(), farmerId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(farmerId)
+        && isOwner(farmerId)
+        && isValidFarmer(incoming(), farmerId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Profile Details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'phone', 'village', 'district', 'state',
+            'farmAreaAcres', 'primaryCrops', 'preferredLanguage', 'kisanCardId', 'updatedAt'
+          ]) ||
+          // Action: Update Language Preference Only
+          incoming().diff(existing()).affectedKeys().hasOnly(['preferredLanguage', 'updatedAt'])
+        );
+
+      allow delete: if false;
+    }
+
+    // Collection 2: Crop Loss Assessments (Owner-Scoped, Relational Parent Existence Check, Admin Demo Review)
+    match /assessments/{assessmentId} {
+      allow get: if isSignedIn()
+        && isValidId(assessmentId)
+        && (existing().farmerId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn()
+        && (existing().farmerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(assessmentId)
+        && isValidAssessment(incoming(), assessmentId)
+        && incoming().farmerId == request.auth.uid
+        && (!('demoReviewStatus' in incoming()) || incoming().demoReviewStatus == 'Pending')
+        && !('demoReviewNote' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().status in ['draft', 'submitted']
+        && exists(/databases/$(database)/documents/farmers/$(request.auth.uid));
+
+      allow update: if isVerifiedUser()
+        && isValidId(assessmentId)
+        && isValidAssessment(incoming(), assessmentId)
+        && incoming().farmerId == existing().farmerId
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Admin Demo Review Status Update
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['demoReviewStatus', 'demoReviewNote', 'updatedAt'])
+          ) ||
+          // Tier 2: Owner Lifecycle Updates (Locked once archived)
+          (
+            existing().farmerId == request.auth.uid
+            && existing().status != 'archived'
+            && (
+              // Action: Edit Draft Notes
+              (
+                existing().status == 'draft'
+                && incoming().status == 'draft'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt'])
+              ) ||
+              // Action: Submit Draft Assessment
+              (
+                existing().status == 'draft'
+                && incoming().status == 'submitted'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+              ) ||
+              // Action: Archive Assessment (Terminal State)
+              (
+                incoming().status == 'archived'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+            )
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(assessmentId)
+        && existing().farmerId == request.auth.uid
+        && existing().status == 'draft';
+    }
+
+    // Collection 3: Buyer Marketplace Inquiries (Owner-Scoped)
+    match /buyerInquiries/{inquiryId} {
+      allow get: if isSignedIn()
+        && isValidId(inquiryId)
+        && (existing().farmerId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn()
+        && (existing().farmerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(inquiryId)
+        && isValidBuyerInquiry(incoming(), inquiryId)
+        && incoming().status == 'sent'
+        && (!('buyerResponseStatus' in incoming()) || incoming().buyerResponseStatus == 'Pending')
+        && !('buyerResponseNote' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/farmers/$(request.auth.uid));
+
+      allow update: if isVerifiedUser()
+        && isValidId(inquiryId)
+        && isValidBuyerInquiry(incoming(), inquiryId)
+        && existing().farmerId == request.auth.uid
+        && incoming().farmerId == existing().farmerId
+        && incoming().id == existing().id
+        && incoming().buyerId == existing().buyerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status == 'sent'
+        && (
+          // Action: Withdraw Inquiry (Terminal State)
+          incoming().status == 'withdrawn'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        );
+
+      allow delete: if false;
+    }
+  }
+}

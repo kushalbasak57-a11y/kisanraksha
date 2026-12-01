@@ -1,0 +1,364 @@
+{
+  "entities": {
+    "FarmerProfile": {
+      "title": "FarmerProfile",
+      "description": "Registered Indian farmer profile with personal contact and farm metadata isolated to the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Farmer's full name."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]{7,20}$",
+          "description": "Farmer's mobile number."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Farmer's email address."
+        },
+        "village": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Village or tehsil name."
+        },
+        "district": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "District name."
+        },
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Indian state or UT."
+        },
+        "farmAreaAcres": {
+          "type": "number",
+          "description": "Total cultivated farm area in acres (0.1 to 10000)."
+        },
+        "primaryCrops": {
+          "type": "array",
+          "description": "Bounded list of up to 10 primary crops grown by the farmer."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "hi", "mr", "pa"],
+          "description": "Preferred UI language code."
+        },
+        "kisanCardId": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional Kisan Credit Card or Farmer ID reference."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "phone",
+        "email",
+        "village",
+        "district",
+        "state",
+        "farmAreaAcres",
+        "primaryCrops",
+        "preferredLanguage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CropAssessment": {
+      "title": "CropAssessment",
+      "description": "Crop loss assessment entry with clearly labelled demo damage estimate owned by a farmer.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Assessment document ID."
+        },
+        "farmerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner farmer UID."
+        },
+        "farmerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Snapshot of farmer name for reports."
+        },
+        "cropName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Affected crop name."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Village, tehsil, and district location."
+        },
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Indian state name."
+        },
+        "farmAreaAcres": {
+          "type": "number",
+          "description": "Affected farm plot area in acres."
+        },
+        "totalFarmAreaAcres": {
+          "type": "number",
+          "description": "Total cultivated farm area in acres."
+        },
+        "damageType": {
+          "type": "string",
+          "enum": [
+            "flood",
+            "drought",
+            "hailstorm",
+            "pest",
+            "disease",
+            "unseasonal_rain",
+            "windstorm"
+          ],
+          "description": "Category of crop damage."
+        },
+        "sowingDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "ISO date string (YYYY-MM-DD) when crop was sown."
+        },
+        "damageDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "ISO date string (YYYY-MM-DD) when damage occurred."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Farmer field observations."
+        },
+        "imageName": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Uploaded field photo filename."
+        },
+        "imagePreviewDataUrl": {
+          "type": "string",
+          "maxLength": 200000,
+          "description": "Compressed preview thumbnail data URL or bundled asset path."
+        },
+        "demoDamagePercent": {
+          "type": "number",
+          "description": "Demo estimated crop damage percentage (0-100)."
+        },
+        "demoSeverity": {
+          "type": "string",
+          "enum": ["Low", "Moderate", "High", "Severe"],
+          "description": "Demo severity classification."
+        },
+        "demoEstimatedLossInr": {
+          "type": "number",
+          "description": "Demo estimated monetary loss in INR."
+        },
+        "demoAffectedAcres": {
+          "type": "number",
+          "description": "Demo estimated affected acreage."
+        },
+        "isDemoEstimate": {
+          "type": "boolean",
+          "description": "Always true to indicate non-verified demonstration estimate."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "submitted", "archived"],
+          "description": "Lifecycle status of the assessment report."
+        },
+        "demoReviewStatus": {
+          "type": "string",
+          "enum": ["Pending", "Under Review", "Verified", "Rejected"],
+          "description": "Demo review workflow status (not official government verification)."
+        },
+        "demoReviewNote": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional demo review note from admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification."
+        }
+      },
+      "required": [
+        "id",
+        "farmerId",
+        "farmerName",
+        "cropName",
+        "location",
+        "state",
+        "farmAreaAcres",
+        "damageType",
+        "damageDate",
+        "notes",
+        "imageName",
+        "imagePreviewDataUrl",
+        "demoDamagePercent",
+        "demoSeverity",
+        "demoEstimatedLossInr",
+        "demoAffectedAcres",
+        "isDemoEstimate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BuyerInquiry": {
+      "title": "BuyerInquiry",
+      "description": "Farmer produce offer or inquiry sent to a buyer from the marketplace.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Inquiry document ID."
+        },
+        "farmerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner farmer UID."
+        },
+        "buyerId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Referenced buyer listing ID."
+        },
+        "buyerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Buyer organization name."
+        },
+        "cropName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Crop offered by the farmer."
+        },
+        "offeredQuantityQuintals": {
+          "type": "number",
+          "description": "Offered quantity in quintals."
+        },
+        "expectedPricePerQuintal": {
+          "type": "number",
+          "description": "Farmer expected price per quintal in INR."
+        },
+        "farmerPhone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]{7,20}$",
+          "description": "Contact phone number for buyer callback."
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional note about crop quality and harvest readiness."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["sent", "withdrawn"],
+          "description": "Inquiry status."
+        },
+        "buyerResponseStatus": {
+          "type": "string",
+          "enum": ["Pending", "Under Review", "Accepted", "Rejected"],
+          "description": "Buyer response status for the produce enquiry."
+        },
+        "buyerResponseNote": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional response note from the buyer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "id",
+        "farmerId",
+        "buyerId",
+        "buyerName",
+        "cropName",
+        "offeredQuantityQuintals",
+        "expectedPricePerQuintal",
+        "farmerPhone",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/farmers/{farmerId}": {
+      "schema": { "$ref": "#/entities/FarmerProfile" },
+      "description": "Owner-isolated farmer profiles containing PII (phone, email, address)."
+    },
+    "/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/CropAssessment" },
+      "description": "Crop loss assessment reports owned by individual farmers."
+    },
+    "/buyerInquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/BuyerInquiry" },
+      "description": "Produce sale inquiries submitted by farmers to marketplace buyers."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Remix KisanRaksha",
+  "description": "Indian farmer companion for crop loss assessment reports, sample mandi price tracking, and agricultural buyer discovery in English and Hindi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
